@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Plus, Trash2, Play, RefreshCw, BarChart3, AlertTriangle,
   TrendingUp, Target, Layers, History, GitCompare, Pencil, X, Save,
-  Clock, DollarSign, Calendar, Settings, Info, Sparkles,
+  Clock, DollarSign, Calendar, Settings, Info, Sparkles, Archive, RotateCcw,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAppStore } from '@/store/useAppStore';
@@ -25,7 +25,7 @@ const VARIABLE_TYPE_CONFIG: Record<VariableType, { label: string; color: string;
 export default function ProjectDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { currentProject, simulations, currentSimulation, setCurrentProject, setSimulations, addVariable, updateVariable, removeVariable, addSimulation, removeSimulation, setCurrentSimulation, setLoading, setError } = useAppStore();
+  const { currentProject, simulations, currentSimulation, setCurrentProject, setSimulations, addVariable, updateVariable, removeVariable, addSimulation, removeSimulation, setCurrentSimulation, setLoading, setError, moveFromArchived } = useAppStore();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showVarModal, setShowVarModal] = useState(false);
@@ -34,6 +34,7 @@ export default function ProjectDetail() {
   const [iterations, setIterations] = useState(10000);
   const [threshold, setThreshold] = useState(0);
   const [runProgress, setRunProgress] = useState(0);
+  const [restoring, setRestoring] = useState(false);
 
   const [varForm, setVarForm] = useState<Partial<any>>({
     name: '', type: 'custom' as VariableType, min: '', max: '', mostLikely: '', weight: '', unit: '',
@@ -159,6 +160,21 @@ export default function ProjectDetail() {
     }
   };
 
+  const handleUnarchive = async () => {
+    setRestoring(true);
+    try {
+      await api.projects.unarchive(id);
+      moveFromArchived(id);
+      if (currentProject) {
+        setCurrentProject({ ...currentProject, archived: false, archivedAt: null });
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '恢复失败');
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   const riskLevel = useMemo(() => {
     if (!currentSimulation) return null;
     const p = currentSimulation.lossProbability;
@@ -184,12 +200,28 @@ export default function ProjectDetail() {
               <div className="min-w-0">
                 <h1 className="text-xl font-bold text-white truncate flex items-center gap-2">
                   <BarChart3 className="w-5 h-5 text-monte-accent flex-shrink-0" />
-                  {currentProject.name}
+                  <span className="truncate">{currentProject.name}</span>
+                  {currentProject.archived && (
+                    <span className="badge text-[10px] bg-monte-muted/15 text-monte-muted border border-monte-muted/30 flex-shrink-0">
+                      <Archive className="w-3 h-3 mr-1" />
+                      已归档
+                    </span>
+                  )}
                 </h1>
                 <p className="text-xs text-monte-muted truncate">{currentProject.description || '无描述'}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {currentProject.archived && (
+                <button
+                  onClick={handleUnarchive}
+                  disabled={restoring}
+                  className="btn-primary text-sm"
+                >
+                  <RotateCcw className={`w-4 h-4 ${restoring ? 'animate-spin' : ''}`} />
+                  {restoring ? '恢复中' : '恢复项目'}
+                </button>
+              )}
               <button onClick={() => setShowCompareModal(true)} className="btn-secondary text-sm" disabled={simulations.length < 2}>
                 <GitCompare className="w-4 h-4" />
                 对比
@@ -197,6 +229,25 @@ export default function ProjectDetail() {
             </div>
           </div>
         </div>
+        {currentProject.archived && (
+          <div className="border-t border-monte-border/50 bg-monte-muted/5">
+            <div className="container mx-auto px-6 py-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-sm">
+                <Info className="w-4 h-4 text-monte-muted flex-shrink-0" />
+                <span className="text-monte-muted">
+                  此项目已归档
+                  {currentProject.archivedAt && (
+                    <>，归档时间：<span className="text-monte-muted/80 font-mono">{new Date(currentProject.archivedAt).toLocaleString('zh-CN')}</span></>
+                  )}
+                  。仍可查看历史结果和继续模拟。
+                </span>
+              </div>
+              <span className="badge text-[11px] bg-monte-safe/10 text-monte-safe border border-monte-safe/30 flex-shrink-0">
+                继续模拟不受限制
+              </span>
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="container mx-auto px-6 py-8">

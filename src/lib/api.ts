@@ -20,11 +20,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   projects: {
-    list: () => request<Array<Project & { variableCount: number; simulationCount: number; lastSimulationAt: string | null }>>('/projects'),
+    list: (archived?: boolean) => request<Array<Project & { variableCount: number; simulationCount: number; lastSimulationAt: string | null }>>(
+      archived !== undefined ? `/projects?archived=${archived}` : '/projects'
+    ),
     get: (id: string) => request<ProjectWithVariables>(`/projects/${id}`),
     create: (dto: CreateProjectDto) => request<Project>('/projects', { method: 'POST', body: JSON.stringify(dto) }),
     update: (id: string, dto: UpdateProjectDto) => request<Project>(`/projects/${id}`, { method: 'PUT', body: JSON.stringify(dto) }),
     remove: (id: string) => request<{ success: boolean }>(`/projects/${id}`, { method: 'DELETE' }),
+    archive: (id: string) => request<Project>(`/projects/${id}/archive`, { method: 'POST' }),
+    unarchive: (id: string) => request<Project>(`/projects/${id}/unarchive`, { method: 'POST' }),
     addVariable: (projectId: string, dto: CreateVariableDto) =>
       request<Variable>(`/projects/${projectId}/variables`, { method: 'POST', body: JSON.stringify(dto) }),
   },

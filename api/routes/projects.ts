@@ -16,9 +16,8 @@ function getProjectWithVariables(projectId: string): ProjectWithVariables | null
   return { ...project, variables };
 }
 
-router.get('/', (_req: Request, res: Response) => {
-  const projects = projectsStore.getAll();
-  const projectsWithMeta = projects.map(p => {
+function enrichWithMeta(projects: Project[]) {
+  return projects.map(p => {
     const variables = variablesStore.filter(v => v.projectId === p.id);
     const sims = simulationsStore.filter(s => s.projectId === p.id);
     const lastSim = sims.length > 0
@@ -31,7 +30,17 @@ router.get('/', (_req: Request, res: Response) => {
       lastSimulationAt: lastSim,
     };
   });
-  res.json(projectsWithMeta);
+}
+
+router.get('/', (req: Request, res: Response) => {
+  const archivedParam = req.query.archived;
+  let projects = projectsStore.getAll();
+  if (archivedParam === 'true') {
+    projects = projects.filter(p => p.archived === true);
+  } else if (archivedParam === 'false' || archivedParam === undefined) {
+    projects = projects.filter(p => !p.archived);
+  }
+  res.json(enrichWithMeta(projects));
 });
 
 router.get('/:id', (req: Request, res: Response) => {
@@ -57,10 +66,42 @@ router.post('/', (req: Request, res: Response) => {
     description: dto.description?.trim() || '',
     createdAt: now,
     updatedAt: now,
+    archived: false,
+    archivedAt: null,
   };
 
   const created = projectsStore.create(project);
   res.status(201).json(created);
+});
+
+router.post('/:id/archive', (req: Request, res: Response) => {
+  const existing = projectsStore.getById(req.params.id);
+  if (!existing) {
+    res.status(404).json({ error: '项目不存在' });
+    return;
+  }
+
+  const updated = projectsStore.update(req.params.id, {
+    archived: true,
+    archivedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  res.json(updated);
+});
+
+router.post('/:id/unarchive', (req: Request, res: Response) => {
+  const existing = projectsStore.getById(req.params.id);
+  if (!existing) {
+    res.status(404).json({ error: '项目不存在' });
+    return;
+  }
+
+  const updated = projectsStore.update(req.params.id, {
+    archived: false,
+    archivedAt: null,
+    updatedAt: new Date().toISOString(),
+  });
+  res.json(updated);
 });
 
 router.put('/:id', (req: Request, res: Response) => {

@@ -19,6 +19,8 @@ export interface Project {
   description: string;
   createdAt: string;
   updatedAt: string;
+  archived: boolean;
+  archivedAt: string | null;
 }
 
 export interface ProjectWithVariables extends Project {

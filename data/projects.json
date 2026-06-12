@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "lastModified": "2026-06-12T19:11:47.549Z",
+  "data": [
+    {
+      "id": "213ebda0-ccba-4c8e-8f01-d18ff7e98e6a",
+      "name": "测试项目-办公楼建造",
+      "description": "",
+      "createdAt": "2026-06-12T19:09:07.656Z",
+      "updatedAt": "2026-06-12T19:11:47.548Z",
+      "archived": true,
+      "archivedAt": "2026-06-12T19:11:47.548Z"
+    }
+  ]
+}
